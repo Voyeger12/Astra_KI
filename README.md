@@ -2,12 +2,12 @@
 
 # 🔴 ASTRA AI
 
-**Dein lokaler KI-Assistent — privat, schnell, intelligent.**
+**Desktop-Assistent für lokale Sprachmodelle.**
 
-Moderne Desktop-App mit Echtzeit-Streaming, Langzeitgedächtnis, Internet-Suche und automatischer GPU-Beschleunigung. Läuft komplett lokal über [Ollama](https://ollama.ai).
+Die Desktop-App streamt Antworten von einem lokalen [Ollama](https://ollama.ai)-Server und speichert Chatverläufe und Erinnerungen in SQLite. Die optionale Websuche übermittelt Suchbegriffe an einen Suchdienst. Die Updateprüfung fragt die GitHub Releases ab.
 
 [![Python 3.13+](https://img.shields.io/badge/Python-3.13+-blue?logo=python&logoColor=white)](https://python.org)
-[![Tests](https://github.com/Voyeger12/Astra_KI/actions/workflows/python-tests.yml/badge.svg?label=110%20Tests%20Passed)](https://github.com/Voyeger12/Astra_KI/actions)
+[![Tests](https://github.com/Voyeger12/Astra_KI/actions/workflows/python-tests.yml/badge.svg)](https://github.com/Voyeger12/Astra_KI/actions/workflows/python-tests.yml)
 [![Security](https://img.shields.io/badge/Security-CodeQL-brightgreen?logo=github-actions&logoColor=white)](https://github.com/Voyeger12/Astra_KI/security/code-scanning)
 [![PyQt6](https://img.shields.io/badge/UI-PyQt6-green?logo=qt)](https://pypi.org/project/PyQt6/)
 [![Ollama](https://img.shields.io/badge/LLM-Ollama-black?logo=ollama)](https://ollama.ai)
@@ -24,16 +24,16 @@ Moderne Desktop-App mit Echtzeit-Streaming, Langzeitgedächtnis, Internet-Suche 
 | 🚀 **Streaming-Antworten** | Text erscheint in Echtzeit, Chunk für Chunk |
 | 🧠 **Langzeitgedächtnis** | Merkt sich Namen, Vorlieben, Fakten über `[MERKEN:]`-Tags |
 | 🔍 **Internet-Suche** | DuckDuckGo-Integration für aktuelle Infos (Wetter, News, etc.) |
-| 🎮 **Auto GPU-Erkennung** | NVIDIA → CUDA, AMD RDNA 3 → ROCm, AMD RDNA 4 → Vulkan, Intel → Vulkan |
-| 💬 **Multi-Chat** | Unbegrenzte parallele Chat-Sessions mit separater History |
+| 🎮 **Auto GPU-Erkennung** | Erkennt Grafikhardware und leitet einen möglichen Ollama-Backend-Typ ab |
+| 💬 **Multi-Chat** | Mehrere Chat-Sitzungen mit getrennten Verläufen |
 | ✏️ **Chat-Umbenennung** | Doppelklick oder F2 zum Umbenennen von Chats |
 | 🎨 **Rich Formatting** | Markdown-Rendering, Code-Highlighting mit Pygments (Monokai-Theme) |
-| 📥 **System-Tray** | Minimiert in die Taskleiste, läuft im Hintergrund weiter |
+| 📥 **System-Tray** | Läuft beim Schließen des Fensters im Infobereich weiter |
 | 🔄 **Auto-Update** | Prüft GitHub-Releases automatisch auf neue Versionen |
 | ⌨️ **Keyboard Shortcuts** | Strg+N, Strg+E, Strg+D, F2, Esc — für schnelles Arbeiten |
 | 🩺 **Health-Check** | 7-Kategorien-Systemcheck beim Start (Module, DB, Ollama, GPU, Pakete) |
-| ⚙️ **Konfigurierbar** | Modell, Temperatur, Textgröße, Theme über Settings-Dialog |
-| 🔒 **Sicherheit** | Input-Validation, Rate-Limiting, XSS/SQLi-Schutz |
+| ⚙️ **Konfigurierbar** | Modell, Temperatur, Textgröße, Suche und Gedächtnis über den Einstellungsdialog |
+| 🔒 **Sicherheit** | Eingabevalidierung, Rate-Limiting und parametrisierte Datenbankabfragen |
 | 📦 **Standalone EXE** | Kann als Windows-EXE gebaut werden (keine Python-Installation nötig) |
 
 ---
@@ -43,37 +43,33 @@ Moderne Desktop-App mit Echtzeit-Streaming, Langzeitgedächtnis, Internet-Suche 
 ### Voraussetzungen
 
 - **Python 3.13+**
-- **Ollama** — [ollama.ai](https://ollama.ai) installieren
-- Ein LLM-Modell herunterladen:
+- **Ollama** installieren und lokal unter `http://localhost:11434` starten. [Ollama](https://ollama.ai)
+- Das voreingestellte Modell herunterladen.
   ```bash
   ollama pull qwen2.5:14b    # Empfohlen (~9 GB)
   ```
 
-### Installation
+### Installation unter Windows (PowerShell)
 
-```bash
+```powershell
 # Repository klonen
 git clone https://github.com/Voyeger12/Astra_KI.git
 cd Astra_KI
 
-# Virtual Environment erstellen & aktivieren
+# Virtuelle Umgebung erstellen
 python -m venv venv
-.\venv\Scripts\activate        # Windows
-# source venv/bin/activate     # Linux/Mac
 
-# Dependencies installieren
-pip install -r requirements.txt
+# Abhängigkeiten installieren
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 ### Starten
 
-```bash
-# Option 1: Direkt starten
-python main.py
-
-# Option 2: Über das Start-Skript (inkl. Health-Check)
-start.bat
+```powershell
+.\venv\Scripts\python.exe main.py
 ```
+
+Alternativ führt `.\start.bat` den Health-Check aus und startet die App. Wenn Git verfügbar ist, versucht der Launcher vorher, den Checkout mit `git pull --ff-only` zu aktualisieren.
 
 ---
 
@@ -93,23 +89,23 @@ start.bat
 
 ## 🎮 GPU-Unterstützung
 
-ASTRA erkennt beim Start automatisch die GPU und setzt die optimalen Ollama-Einstellungen:
+ASTRA nutzt `nvidia-smi` und unter Windows PowerShell/WMI zur Hardware-Erkennung. Daraus leitet die App folgende Backends ab.
 
 | GPU | Backend | Automatisch |
 |-----|---------|-------------|
-| NVIDIA (alle) | CUDA | ✅ |
-| AMD RX 7000 (RDNA 3) | ROCm | ✅ |
-| AMD RX 9000 (RDNA 4) | Vulkan | ✅ |
-| Intel Arc | Vulkan | ✅ |
-| Keine dedizierte GPU | CPU | ✅ |
+| Erkannte NVIDIA-GPU | CUDA | ✅ |
+| AMD-Modelle aus der ROCm-Liste im Quellcode | ROCm | ✅ |
+| Weitere erkannte AMD-GPUs | Vulkan | ✅ |
+| Erkannte Intel-GPU | Vulkan | ✅ |
+| Keine passende GPU erkannt | CPU | ✅ |
 
-Die Statusleiste zeigt den aktiven Modus: `🟢 Online ⚡VULKAN` / `⚡CUDA` / `🐢CPU`
+Die Statusleiste zeigt das Ergebnis der lokalen Erkennung. Der separat laufende Ollama-Server bestimmt, welches Backend er tatsächlich verwendet.
 
 ---
 
 ## 🩺 Health-Check
 
-Der integrierte Health-Check prüft beim Start 7 Kategorien:
+Der Windows-Launcher `start.bat` führt vor dem App-Start den Health-Check in sieben Kategorien aus.
 
 ```
   --- Module ---        7 kritische Module (DB, Memory, Ollama, UI, GPU, ...)
@@ -128,9 +124,12 @@ Ergebnisse: `[OK]` / `[WARN]` / `[FAIL]` / `[INFO]` — bei kritischen Fehlern w
 ## 📁 Projektstruktur
 
 ```
-ASTRA 2.0/
+Astra_KI/
 ├── main.py                         # Einstiegspunkt mit Crash-Recovery
-├── config.py                       # Zentrale Konfiguration
+├── config/
+│   ├── __init__.py                 # Zentrale Konfiguration
+│   ├── persona.py                  # Persona-Vorgaben
+│   └── settings.json              # Lokale Benutzereinstellungen (bei Speicherung erstellt)
 ├── start.bat                       # Windows-Launcher mit Health-Check
 ├── requirements.txt                # Python-Dependencies
 ├── build_exe.py                    # PyInstaller → Standalone EXE
@@ -153,10 +152,9 @@ ASTRA 2.0/
 │       ├── styles.py               # Modernes Qt Stylesheet (Pill-Buttons, etc.)
 │       └── colors.py               # Farbkonstanten
 │
-├── config/settings.json            # Benutzer-Einstellungen
 ├── data/                           # SQLite-Datenbank & Backups
 ├── logs/                           # Log-Dateien (14-Tage-Rotation)
-├── tests/run_tests.py              # 99 Unit-Tests (15 Testklassen)
+├── tests/run_tests.py              # unittest-Testsuite
 └── assets/                         # Icons & SVG-Assets
 ```
 
@@ -173,7 +171,7 @@ ASTRA 2.0/
 - **Internet-Suche** — Ein/Aus
 - **Gedächtnis** — Ein/Aus
 
-### config.py (für Entwickler)
+### `config/__init__.py` (für Entwickler)
 
 ```python
 OLLAMA_HOST = "http://localhost:11434"
@@ -192,15 +190,14 @@ MAX_CHAT_HISTORY_MESSAGES = 20  # Kontext-Limit
 
 ## 🧪 Tests
 
-```bash
-# Alle 99 Tests ausführen
-python tests/run_tests.py
+```powershell
+.\venv\Scripts\python.exe tests/run_tests.py
 
 # Verbose-Modus
-python tests/run_tests.py -v
+.\venv\Scripts\python.exe tests/run_tests.py -v
 ```
 
-Getestete Module: Config, Logger, Database, Memory, OllamaClient, RichFormatter, RateLimiter, Security, SearchEngine, TextUtils, SettingsManager, ErrorResilience, HealthChecker, Updater, SystemTray.
+Die Suite enthält 110 Testfälle in 17 Klassen. Sie deckt unter anderem SQLite und Backups, Gedächtnis, den Ollama-Client, Textformatierung, Eingabeprüfung und den Health-Check ab. Der GitHub-Workflow ist für Python 3.13 auf Linux mit `QT_QPA_PLATFORM=offscreen` konfiguriert. [Testquellcode](tests/run_tests.py) · [Test-Workflow](.github/workflows/python-tests.yml)
 
 ---
 
@@ -209,7 +206,7 @@ Getestete Module: Config, Logger, Database, Memory, OllamaClient, RichFormatter,
 | Problem | Lösung |
 |---------|--------|
 | 🔴 Offline-Status | Ollama starten: `ollama serve` |
-| 🐢 Langsame Antworten | GPU-Backend in Statusleiste prüfen — `CPU` = keine GPU-Beschleunigung |
+| 🐢 Langsame Antworten | In Ollama prüfen, ob das geladene Modell die GPU nutzt |
 | Kein Modell verfügbar | `ollama pull qwen2.5:14b` |
 | ModuleNotFoundError | `pip install -r requirements.txt` |
 | Database locked | App neustarten |
@@ -221,10 +218,9 @@ Getestete Module: Config, Logger, Database, Memory, OllamaClient, RichFormatter,
 
 ## 📦 Build (Windows EXE)
 
-```bash
-python build_exe.py
-# inkl. Health-Check vor Build
-# Ergebnis: dist/ASTRA AI.exe (~150 MB, standalone)
+```powershell
+cmd /c "venv\Scripts\activate.bat && python build_exe.py"
+# Ergebnis: dist/ASTRA AI.exe
 ```
 
 ---
@@ -239,10 +235,11 @@ ASTRA prüft beim Start automatisch auf neue GitHub-Releases. Bei verfügbaren U
 
 ## 🛡️ Sicherheit
 
-- **Input-Validation** — XSS- und SQL-Injection-Schutz
+- **Eingabevalidierung** — begrenzt und bereinigt Eingaben
+- **SQLite-Abfragen** — übergeben Eingabewerte als gebundene Parameter
 - **Rate-Limiting** — Max. 30 Nachrichten pro Minute (thread-safe)
-- **SQLite WAL** — Crash-sichere Datenbank mit Thread-Locking
-- **Graceful Recovery** — Automatischer Neuversuch bei Fehlern (3x Retry)
+- **SQLite WAL** — Write-Ahead Logging mit Thread-Locking für den Datenbankzugriff
+- **Ollama-Client** — bis zu drei Versuche bei vorübergehenden Verbindungsfehlern
 - **Chat-Name Validation** — Nur sichere Zeichen erlaubt
 
 ---
